@@ -6,8 +6,10 @@ import com.opencsv.CSVReader;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
 
-import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Configuration
@@ -16,7 +18,9 @@ public class DataSeederConfig {
     @Bean
     CommandLineRunner cargarGruposDesdeCsv(GrupoContableRepository repository) {
         return args -> {
-            try (CSVReader reader = new CSVReader(new FileReader("src/main/resources/grupos.csv"))) {
+            ClassPathResource resource = new ClassPathResource("grupos.csv");
+            try (CSVReader reader = new CSVReader(
+                    new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
                 List<String[]> filas = reader.readAll();
                 // Saltar la cabecera (fila 0)
                 for (int i = 1; i < filas.size(); i++) {
