@@ -111,25 +111,42 @@ public class GrupoContableController {
 
     // Al modificar un auxiliar: NO cambia "codigo", solo "nombreAuxiliar"
     @PutMapping("/{grupo}/auxiliares/{codigoAuxiliar}")
-    public ResponseEntity<GrupoContable> modificarAuxiliar(
-            @PathVariable Integer grupo, // <-- Integer
+    public ResponseEntity<?> modificarAuxiliar(
+            @PathVariable Integer grupo,
             @PathVariable Integer codigoAuxiliar,
             @RequestBody ModificarAuxiliarRequest request) {
 
         return repository.findById(grupo)
-                .map(existente -> {
-                    existente.getAuxiliares().stream()
+                .<ResponseEntity<?>>map(existente -> {
+                    String nombreLimpio = request.nombreAuxiliar() == null
+                            ? ""
+                            : request.nombreAuxiliar().trim();
+
+                    if (nombreLimpio.isEmpty()) {
+                        return ResponseEntity.badRequest().body("El nombre del auxiliar es obligatorio");
+                    }
+
+                    if (esAuxiliarDuplicado(existente.getAuxiliares(), nombreLimpio, null, codigoAuxiliar)) {
+                        return ResponseEntity.status(409).body("ya se encuentra registrado este auxiliar");
+                    }
+
+                    boolean encontrado = existente.getAuxiliares().stream()
+                            .filter(aux -> codigoAuxiliar.equals(aux.getCodigo()))
                             .findFirst()
-                            .ifPresent(aux -> {
-                                if (request.nombreAuxiliar() != null) {
-                                     aux.setNombreAuxiliar(request.nombreAuxiliar());
-                                }
-                            });
+                            .map(aux -> {
+                                aux.setNombreAuxiliar(nombreLimpio);
+                                return true;
+                            })
+                            .orElse(false);
+
+                    if (!encontrado) {
+                        return ResponseEntity.notFound().build();
+                    }
+
                     return ResponseEntity.ok(repository.save(existente));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
-
     // Método para crear un GRUPO completo (POST general)
     @PostMapping
     public ResponseEntity<GrupoContable> crear(@RequestBody GrupoContable grupo) {
