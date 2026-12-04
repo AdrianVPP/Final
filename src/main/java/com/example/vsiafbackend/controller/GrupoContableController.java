@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/grupos-contables")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = {"http://localhost:4200", "https://finalfrontend-m6e2.onrender.com"})
 public class GrupoContableController {
 
     private final GrupoContableRepository repository;
