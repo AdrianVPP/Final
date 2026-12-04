@@ -5,7 +5,8 @@ import com.example.vsiafbackend.model.GrupoContable;
 import com.example.vsiafbackend.repository.GrupoContableRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 
 @RestController
@@ -32,13 +33,34 @@ public class GrupoContableController {
     }
 
     @PutMapping("/{grupo}")
-    public ResponseEntity<GrupoContable> modificar(
+    public ResponseEntity<?> modificar(
             @PathVariable Integer grupo,
             @RequestBody ModificarGrupoRequest request) {
 
         return repository.findById(grupo)
-                .map(existente -> {
-                    // Actualizar campos del grupo
+                .<ResponseEntity<?>>map(existente -> {
+
+                    // 1. Validar ANTES de tocar nada
+                    if (request.auxiliares() != null) {
+                        Set<String> nombres = new HashSet<>();
+                        Set<Integer> codigos = new HashSet<>();
+                        for (AuxiliarRequest a : request.auxiliares()) {
+                            String nombre = a.nombreAuxiliar() == null
+                                    ? "" : a.nombreAuxiliar().trim().toLowerCase();
+                            if (nombre.isEmpty()) continue;
+
+                            boolean nombreRepetido = !nombres.add(nombre);
+                            boolean codigoRepetido = a.codigo() != null && a.codigo() > 0
+                                    && !codigos.add(a.codigo());
+
+                            if (nombreRepetido || codigoRepetido) {
+                                return ResponseEntity.status(409)
+                                        .body("Ya se encuentra registrado este auxiliar");
+                            }
+                        }
+                    }
+
+                    // 2. Actualizar campos del grupo
                     if (request.observaciones() != null) {
                         existente.setObserv(request.observaciones());
                     }
@@ -49,15 +71,21 @@ public class GrupoContableController {
                         existente.setActualizar(request.actualiza());
                     }
 
-                    // Si el request trae una lista de auxiliares, la reemplazamos
+                    // 3. Reemplazar auxiliares (asigna código si no viene)
                     if (request.auxiliares() != null && !request.auxiliares().isEmpty()) {
-                        // 1. Borrar los auxiliares viejos
+                        int siguiente = request.auxiliares().stream()
+                                .map(AuxiliarRequest::codigo)
+                                .filter(c -> c != null && c > 0)
+                                .mapToInt(Integer::intValue)
+                                .max()
+                                .orElse(0) + 1;
+
                         existente.getAuxiliares().clear();
 
-                        // 2. Agregar los nuevos
                         for (AuxiliarRequest auxReq : request.auxiliares()) {
                             Auxiliar aux = new Auxiliar();
-                            aux.setCodigo(auxReq.codigo());
+                            aux.setCodigo(auxReq.codigo() != null && auxReq.codigo() > 0
+                                    ? auxReq.codigo() : siguiente++);
                             aux.setNombreAuxiliar(auxReq.nombreAuxiliar());
                             aux.setVigente(true);
                             aux.setGrupoContable(existente);
