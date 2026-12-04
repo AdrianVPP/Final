@@ -71,13 +71,21 @@ public class GrupoContableController {
     }
     // Al crear un auxiliar nuevo: si no viene código o es <= 0, asigna 1 o el siguiente correlativo
     @PostMapping("/{grupo}/auxiliares")
-    public ResponseEntity<GrupoContable> agregarAuxiliar(
+    public ResponseEntity<?> agregarAuxiliar(
             @PathVariable Integer grupo,
             @RequestBody AuxiliarRequest request) {
 
         return repository.findById(grupo)
-                .map(existente -> {
-                    // Calcular el siguiente código disponible
+                .<ResponseEntity<?>>map(existente -> {
+                    String nombreLimpio = request.nombreAuxiliar() == null ? "" : request.nombreAuxiliar().trim();
+                    if (nombreLimpio.isEmpty()) {
+                        return ResponseEntity.badRequest().body("El nombre del auxiliar es obligatorio");
+                    }
+
+                    if (esAuxiliarDuplicado(existente.getAuxiliares(), nombreLimpio, request.codigo(), null)) {
+                        return ResponseEntity.status(409).body("ya se encuentra registrado este auxiliar");
+                    }
+
                     int siguienteCodigo = existente.getAuxiliares().stream()
                             .map(Auxiliar::getCodigo)
                             .filter(c -> c != null)
@@ -85,14 +93,13 @@ public class GrupoContableController {
                             .max()
                             .orElse(0) + 1;
 
-                    // Si el request trae un código válido (> 0), lo usamos. Si no, usamos el automático.
                     int codigoAsignado = (request.codigo() != null && request.codigo() > 0)
                             ? request.codigo()
                             : siguienteCodigo;
 
                     Auxiliar aux = new Auxiliar();
-                    aux.setCodigo(codigoAsignado); // <-- Aquí SIEMPRE se asigna un valor
-                    aux.setNombreAuxiliar(request.nombreAuxiliar());
+                    aux.setCodigo(codigoAsignado);
+                    aux.setNombreAuxiliar(nombreLimpio);
                     aux.setVigente(true);
                     aux.setGrupoContable(existente);
 
@@ -148,6 +155,33 @@ public class GrupoContableController {
                     }
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+    private boolean esAuxiliarDuplicado(
+            List<Auxiliar> existentes,
+            String nombreNuevo,
+            Integer codigoNuevo,
+            Integer codigoExcluir) {
+
+        String nombreNorm = nombreNuevo == null ? "" : nombreNuevo.trim().toLowerCase();
+
+        for (Auxiliar aux : existentes) {
+            if (codigoExcluir != null && codigoExcluir.equals(aux.getCodigo())) {
+                continue;
+            }
+            String nombreExistente = aux.getNombreAuxiliar() == null
+                    ? ""
+                    : aux.getNombreAuxiliar().trim().toLowerCase();
+
+            boolean mismoNombre = !nombreNorm.isEmpty() && nombreNorm.equals(nombreExistente);
+            boolean mismoCodigo = codigoNuevo != null
+                    && codigoNuevo > 0
+                    && codigoNuevo.equals(aux.getCodigo());
+
+            if (mismoNombre || mismoCodigo) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public record ModificarGrupoRequest(
