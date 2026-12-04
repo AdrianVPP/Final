@@ -5,12 +5,10 @@ COPY .mvn .mvn
 COPY mvnw .
 RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
 COPY src ./src
-COPY grupos.csv ./grupos.csv
 RUN ./mvnw clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-COPY --from=build /app/grupos.csv ./grupos.csv
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
