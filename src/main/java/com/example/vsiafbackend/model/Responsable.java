@@ -17,6 +17,10 @@ public class Responsable {
     private String expedido;
     private String estado = "ACTIVO";
 
+    // 👇 AGREGA ESTAS DOS LÍNEAS 👇
+    @Transient
+    private Long oficinaId;
+
     @ManyToOne
     @JoinColumn(name = "oficina_id")
     @JsonIgnore
