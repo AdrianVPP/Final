@@ -1,44 +1,39 @@
 package com.example.vsiafbackend.controller;
 
+import com.example.vsiafbackend.model.Oficina;
+import com.example.vsiafbackend.model.Responsable;
+import com.example.vsiafbackend.repository.OficinaRepository;
+import com.example.vsiafbackend.repository.ResponsableRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.Optional;
 
-import com.example.vsiafbackend.model.Responsable;
-import com.example.vsiafbackend.repository.ResponsableRepository;
-
 @RestController
 @RequestMapping("/api/responsables")
-
+@CrossOrigin(origins = "*")
 public class ResponsableController {
 
     @Autowired
     private ResponsableRepository responsableRepository;
 
-    // POST: Crear un responsable nuevo
+    @Autowired
+    private OficinaRepository oficinaRepository; // 👈 Asegúrate de tener esto
+
     @PostMapping
     public ResponseEntity<?> crear(@RequestBody Responsable responsable) {
-        return ResponseEntity.ok(responsableRepository.save(responsable));
-    }
-
-    // PUT: Actualizar un responsable
-    @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody Responsable detalles) {
-        Optional<Responsable> optional = responsableRepository.findById(id);
-
-        if (optional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        // 👇 ESTA ES LA LÓGICA QUE FALTA O ESTÁ MAL 👇
+        if (responsable.getOficinaId() != null) {
+            Optional<Oficina> oficinaOpt = oficinaRepository.findById(responsable.getOficinaId());
+            if (oficinaOpt.isPresent()) {
+                responsable.setOficina(oficinaOpt.get()); // Asignamos la oficina
+            } else {
+                return ResponseEntity.badRequest().body("La oficina no existe");
+            }
+        } else {
+            return ResponseEntity.badRequest().body("El oficinaId es obligatorio");
         }
 
-        Responsable r = optional.get();
-        r.setNombre(detalles.getNombre());
-        r.setCargo(detalles.getCargo());
-        r.setCi(detalles.getCi());
-        r.setExpedido(detalles.getExpedido());
-        r.setEstado(detalles.getEstado());
-
-        responsableRepository.save(r);
-        return ResponseEntity.ok(r);
+        return ResponseEntity.ok(responsableRepository.save(responsable));
     }
 }
