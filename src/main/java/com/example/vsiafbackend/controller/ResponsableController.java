@@ -18,8 +18,10 @@ public class ResponsableController {
     private ResponsableRepository responsableRepository;
 
     @Autowired
-    private OficinaRepository oficinaRepository; // 👈 Asegúrate de tener esto
-    @Autowired
+    private OficinaRepository oficinaRepository;
+
+    // ❌ ELIMINA ESTA LÍNEA:
+    // @Autowired
 
     @PostMapping
     public ResponseEntity<?> crear(@RequestBody Responsable responsable) {
