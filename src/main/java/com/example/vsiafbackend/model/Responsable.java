@@ -22,9 +22,7 @@ public class Responsable {
     private Long oficinaId;
 
     // 👇 Y AGREGA ESTOS MÉTODOS MANUALMENTE 👇
-    public Long getOficinaId() {
-        return oficinaId;
-    }
+    public Long getOficinaId() { return oficinaId; }
 
     public void setOficinaId(Long oficinaId) {
         this.oficinaId = oficinaId;

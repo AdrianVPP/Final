@@ -19,21 +19,21 @@ public class ResponsableController {
 
     @Autowired
     private OficinaRepository oficinaRepository; // 👈 Asegúrate de tener esto
+    @Autowired
 
     @PostMapping
     public ResponseEntity<?> crear(@RequestBody Responsable responsable) {
-        // 👇 ESTA ES LA LÓGICA QUE FALTA O ESTÁ MAL 👇
+        // Buscamos la oficina por el ID que envía el frontend
         if (responsable.getOficinaId() != null) {
             Optional<Oficina> oficinaOpt = oficinaRepository.findById(responsable.getOficinaId());
             if (oficinaOpt.isPresent()) {
-                responsable.setOficina(oficinaOpt.get()); // Asignamos la oficina
+                responsable.setOficina(oficinaOpt.get()); // 🔥 ASIGNAMOS LA OFICINA
             } else {
                 return ResponseEntity.badRequest().body("La oficina no existe");
             }
         } else {
             return ResponseEntity.badRequest().body("El oficinaId es obligatorio");
         }
-
         return ResponseEntity.ok(responsableRepository.save(responsable));
     }
 }
