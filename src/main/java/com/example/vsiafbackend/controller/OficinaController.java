@@ -20,30 +20,6 @@ public class OficinaController {
     private OficinaRepository oficinaRepository;
 
     // ENDPOINT: Crear una nueva Oficina con sus Responsables
-    @PostMapping
-    public ResponseEntity<Oficina> crearOficina(@RequestBody OficinaRequest request) {
-        Oficina oficina = new Oficina();
-        oficina.setCodigo(request.getCodigo());
-        oficina.setNombre(request.getNombre());
-        oficina.setObservacion(request.getObservacion());
-        oficina.setActivo(true); // Por defecto activa
-
-        if (request.getResponsables() != null) {
-            for (OficinaRequest.ResponsableRequest respReq : request.getResponsables()) {
-                Responsable resp = new Responsable();
-                resp.setNombre(respReq.getNombre());
-                resp.setCargo(respReq.getCargo());
-                resp.setCi(respReq.getCi());
-                resp.setExpedido(respReq.getExpedido());
-                if (respReq.getEstado() != null) {
-                    resp.setEstado(respReq.getEstado());
-                }
-                // 👇 Asignamos la oficina al responsable (esto crea la relación)
-                oficina.agregarResponsable(resp);
-            }
-        }
-        return ResponseEntity.ok(oficinaRepository.save(oficina));
-    }
 
     // ENDPOINT: Listar todas las oficinas
     @GetMapping
@@ -52,23 +28,40 @@ public class OficinaController {
     }
 
     // ENDPOINT: Actualizar una oficina existente
+    @PostMapping
+    public ResponseEntity<Oficina> crearOficina(@RequestBody OficinaRequest request) {
+        Oficina oficina = new Oficina();
+        oficina.setCodigo(request.getCodigo());
+        oficina.setNombre(request.getNombre());
+        oficina.setObservacion(request.getObservacion());
+        oficina.setActivo(true);
+
+        // 🔥 Guardar los responsables anidados
+        if (request.getResponsables() != null) {
+            for (OficinaRequest.ResponsableRequest respReq : request.getResponsables()) {
+                Responsable resp = new Responsable();
+                resp.setNombre(respReq.getNombre());
+                resp.setCargo(respReq.getCargo());
+                resp.setCi(respReq.getCi());
+                resp.setExpedido(respReq.getExpedido());
+                resp.setEstado(respReq.getEstado());
+                oficina.agregarResponsable(resp); // Esto asigna la oficina y lo agrega a la lista
+            }
+        }
+        return ResponseEntity.ok(oficinaRepository.save(oficina));
+    }
     @PutMapping("/{id}")
     public ResponseEntity<?> actualizarOficina(@PathVariable Long id, @RequestBody OficinaRequest detalles) {
         Optional<Oficina> optional = oficinaRepository.findById(id);
-        if (optional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
+        if (optional.isEmpty()) return ResponseEntity.notFound().build();
 
         Oficina oficina = optional.get();
         oficina.setNombre(detalles.getNombre());
         oficina.setObservacion(detalles.getObservacion());
-        // oficina.setActivo(detalles.isActivo()); // Si tu DTO tiene este campo
 
-        // 🔥 ESTO ES LO QUE FALTABA: Actualizar los responsables
+        // 🔥 Actualizar la lista de responsables
         if (detalles.getResponsables() != null) {
-            // Limpiamos la lista actual para evitar duplicados
             oficina.getResponsables().clear();
-
             for (OficinaRequest.ResponsableRequest respReq : detalles.getResponsables()) {
                 Responsable resp = new Responsable();
                 resp.setNombre(respReq.getNombre());
@@ -76,16 +69,12 @@ public class OficinaController {
                 resp.setCi(respReq.getCi());
                 resp.setExpedido(respReq.getExpedido());
                 resp.setEstado(respReq.getEstado());
-
-                // Asignamos la oficina al responsable y lo agregamos a la lista
                 oficina.agregarResponsable(resp);
             }
         }
-
         oficinaRepository.save(oficina);
         return ResponseEntity.ok(oficina);
     }
-
     // ENDPOINT: Eliminar una oficina
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminarOficina(@PathVariable Long id) {

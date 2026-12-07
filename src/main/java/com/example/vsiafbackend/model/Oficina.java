@@ -25,7 +25,6 @@ public class Oficina {
 
     @OneToMany(mappedBy = "oficina", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Responsable> responsables = new ArrayList<>();
-
     public void agregarResponsable(Responsable responsable) {
         responsables.add(responsable);
         responsable.setOficina(this);
