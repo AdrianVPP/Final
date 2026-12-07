@@ -25,11 +25,10 @@ public class ResponsableController {
 
     @PostMapping
     public ResponseEntity<?> crear(@RequestBody Responsable responsable) {
-        // Buscamos la oficina por el ID que envía el frontend
         if (responsable.getOficinaId() != null) {
             Optional<Oficina> oficinaOpt = oficinaRepository.findById(responsable.getOficinaId());
             if (oficinaOpt.isPresent()) {
-                responsable.setOficina(oficinaOpt.get()); // 🔥 ASIGNAMOS LA OFICINA
+                responsable.setOficina(oficinaOpt.get()); // 🔥 ESTO ES VITAL
             } else {
                 return ResponseEntity.badRequest().body("La oficina no existe");
             }
