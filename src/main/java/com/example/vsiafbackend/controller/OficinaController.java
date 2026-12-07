@@ -7,7 +7,8 @@ import com.example.vsiafbackend.repository.OficinaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.Optional;
+import java.util.Map;
 import java.util.List;
 
 @RestController
@@ -16,9 +17,10 @@ import java.util.List;
 public class OficinaController {
 
     @Autowired
-    private OficinaRepository repository;
+    private OficinaRepository oficinaRepository; // 👈 Cambiado a 'oficinaRepository' para que coincida
 
     // ENDPOINT: Crear una nueva Oficina con sus Responsables
+    // (He eliminado el segundo @PostMapping que tenías y he unido la lógica aquí)
     @PostMapping
     public ResponseEntity<Oficina> crearOficina(@RequestBody OficinaRequest request) {
         Oficina oficina = new Oficina();
@@ -26,7 +28,6 @@ public class OficinaController {
         oficina.setNombre(request.getNombre());
         oficina.setObservacion(request.getObservacion());
 
-        // Procesar la lista de responsables que viene del frontend
         if (request.getResponsables() != null) {
             for (OficinaRequest.ResponsableRequest respReq : request.getResponsables()) {
                 Responsable resp = new Responsable();
@@ -34,24 +35,43 @@ public class OficinaController {
                 resp.setCargo(respReq.getCargo());
                 resp.setCi(respReq.getCi());
                 resp.setExpedido(respReq.getExpedido());
-
-                // Si no envían estado, por defecto será ACTIVO
                 if (respReq.getEstado() != null) {
                     resp.setEstado(respReq.getEstado());
                 }
-
-                // Agregamos el responsable a la oficina (esto crea la relación)
                 oficina.agregarResponsable(resp);
             }
         }
-
-        // Guardamos la oficina y automáticamente se guardan sus responsables
-        return ResponseEntity.ok(repository.save(oficina));
+        return ResponseEntity.ok(oficinaRepository.save(oficina));
     }
 
     // ENDPOINT: Listar todas las oficinas
     @GetMapping
     public List<Oficina> listarOficinas() {
-        return repository.findAll();
+        return oficinaRepository.findAll();
+    }
+
+    // ENDPOINT: Actualizar una oficina existente
+    @PutMapping("/{id}")
+    public ResponseEntity<?> actualizarOficina(@PathVariable Long id, @RequestBody Oficina detalles) {
+        Optional<Oficina> optional = oficinaRepository.findById(id);
+        if (optional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Oficina oficina = optional.get();
+        oficina.setNombre(detalles.getNombre());
+        oficina.setObservacion(detalles.getObservacion());
+        oficina.setActivo(detalles.getActivo());
+        oficinaRepository.save(oficina);
+        return ResponseEntity.ok(oficina);
+    }
+
+    // ENDPOINT: Eliminar una oficina
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminarOficina(@PathVariable Long id) {
+        if (!oficinaRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        oficinaRepository.deleteById(id);
+        return ResponseEntity.ok(Map.of("mensaje", "Oficina eliminada"));
     }
 }
