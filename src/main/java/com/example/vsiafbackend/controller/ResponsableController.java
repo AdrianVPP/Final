@@ -10,6 +10,7 @@ import com.example.vsiafbackend.repository.ResponsableRepository;
 
 @RestController
 @RequestMapping("/api/responsables")
+
 public class ResponsableController {
 
     @Autowired
