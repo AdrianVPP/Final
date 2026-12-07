@@ -1,11 +1,11 @@
 package com.example.vsiafbackend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
-@Entity
 @Data
+@Entity
 public class Responsable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,6 +20,15 @@ public class Responsable {
     // 👇 AGREGA ESTAS DOS LÍNEAS 👇
     @Transient
     private Long oficinaId;
+
+    // 👇 Y AGREGA ESTOS MÉTODOS MANUALMENTE 👇
+    public Long getOficinaId() {
+        return oficinaId;
+    }
+
+    public void setOficinaId(Long oficinaId) {
+        this.oficinaId = oficinaId;
+    }
 
     @ManyToOne
     @JoinColumn(name = "oficina_id")
