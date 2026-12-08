@@ -39,4 +39,5 @@ public class ActivoFijoRequest {
     private Integer banderas;
     private LocalDateTime fecMod;
     private String usuMod;
+
 }
